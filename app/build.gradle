@@ -1,0 +1,30 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.bdstudios.joglo'
+    compileSdk 36
+    defaultConfig {
+        applicationId "com.bdstudios.joglo"
+        minSdk 24
+        targetSdk 36
+        versionCode 12
+        versionName "1.2"
+    }
+    signingConfigs {
+        release {
+            storeFile file('../joglo-manager.keystore')
+            storePassword 'joglo12345'
+            keyAlias 'joglo'
+            keyPassword 'joglo12345'
+        }
+    }
+    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.release } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.7.1'
+    implementation 'androidx.recyclerview:recyclerview:1.4.0'
+    implementation 'androidx.webkit:webkit:1.14.0'
+    implementation 'com.google.android.material:material:1.13.0'
+    implementation 'com.wireguard.android:tunnel:1.0.20230706'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3'
+}

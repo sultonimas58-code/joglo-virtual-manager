@@ -1,0 +1,13 @@
+<resources>
+    <color name="bg">#0A1512</color>
+    <color name="bg2">#10211C</color>
+    <color name="card">#14302A</color>
+    <color name="card2">#1A3B34</color>
+    <color name="accent">#19E0A0</color>
+    <color name="accentDark">#0E9C6E</color>
+    <color name="text">#EAF7F2</color>
+    <color name="muted">#8FB3A9</color>
+    <color name="warn">#F2C14E</color>
+    <color name="bad">#FF6B6B</color>
+    <color name="ic_launcher_background">#0C3C28</color>
+</resources>
