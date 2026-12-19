@@ -14,7 +14,9 @@ public class Store {
         public long id;
         public String name = "";
         public String type = "muse";      // muse | manus
-        public String url = "https://www.meta.ai";
+        public String url = "https://muse.ai";
+        public long vpnId = 0;          // 0 = mengikuti pilihan VPN global
+        public boolean loggedIn = false;
         public long proxyId = 0;          // 0 = tanpa proxy
     }
 
@@ -51,7 +53,9 @@ public class Store {
                 if (acc) {
                     Account x = new Account();
                     x.id = o.optLong("id"); x.name = o.optString("name"); x.type = o.optString("type", "muse");
-                    x.url = o.optString("url", "https://www.meta.ai"); x.proxyId = o.optLong("proxyId");
+                    x.url = o.optString("url", "https://muse.ai"); x.proxyId = o.optLong("proxyId");
+                    x.vpnId = o.optLong("vpnId");
+                    x.loggedIn = o.optBoolean("loggedIn", false);
                     out.add(x);
                 } else {
                     Proxy x = new Proxy();
@@ -98,7 +102,7 @@ public class Store {
             JSONArray a = new JSONArray();
             for (Account x : list) {
                 JSONObject o = new JSONObject();
-                o.put("id", x.id); o.put("name", x.name); o.put("type", x.type); o.put("url", x.url); o.put("proxyId", x.proxyId);
+                o.put("id", x.id); o.put("name", x.name); o.put("type", x.type); o.put("url", x.url); o.put("proxyId", x.proxyId); o.put("vpnId", x.vpnId); o.put("loggedIn", x.loggedIn);
                 a.put(o);
             }
             sp.edit().putString("accounts", a.toString()).apply();

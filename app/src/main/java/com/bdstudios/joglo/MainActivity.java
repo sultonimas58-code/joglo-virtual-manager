@@ -108,7 +108,7 @@ public class MainActivity extends AppCompatActivity {
         title.setTextSize(22);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         subtitle = new TextView(this);
-        subtitle.setText("Muse & Manus · multi akun · proxy per akun");
+        subtitle.setText("Muse.ai & Manus · multi akun · VPN per akun");
         subtitle.setTextColor(getColor(R.color.muted));
         subtitle.setTextSize(12);
         titleBox.addView(title);
@@ -289,8 +289,10 @@ public class MainActivity extends AppCompatActivity {
         n.setTypeface(Typeface.DEFAULT_BOLD);
         TextView s = new TextView(this);
         Store.Proxy p = store.findProxy(proxies, a.proxyId);
-        s.setText((a.type.equals("muse") ? "Muse AI" : "Manus") + " · " + (p == null ? "tanpa proxy (IP asli)" : p.type.toUpperCase() + " " + p.label()));
-        s.setTextColor(p == null ? getColor(R.color.warn) : getColor(R.color.muted));
+        String vpnName = "Tanpa VPN";
+        for (Store.Vpn v : vpns) if (v.id == a.vpnId) vpnName = v.name;
+        s.setText((a.type.equals("muse") ? "Muse.ai" : "Manus") + " · " + vpnName + (a.loggedIn ? " · Masuk berhasil" : " · Belum masuk"));
+        s.setTextColor(a.loggedIn ? getColor(R.color.accent) : getColor(R.color.muted));
         s.setTextSize(12);
         tb.addView(n);
         tb.addView(s);
@@ -363,38 +365,35 @@ public class MainActivity extends AppCompatActivity {
         EditText name = field("Nama akun (mis. Muse 1)", acc.name, InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, false);
         box.addView(name);
         final String[] type = {acc.type};
-        TextView typeBtn = pill("Jenis: " + (acc.type.equals("muse") ? "Muse AI (meta.ai)" : "Manus (manus.im)"));
+        TextView typeBtn = pill("Jenis: " + (acc.type.equals("muse") ? "Muse.ai" : "Manus (manus.im)"));
         typeBtn.setTextSize(13);
         typeBtn.setPadding(dp(14), dp(8), dp(14), dp(8));
         typeBtn.setOnClickListener(v -> {
             type[0] = type[0].equals("muse") ? "manus" : "muse";
-            typeBtn.setText("Jenis: " + (type[0].equals("muse") ? "Muse AI (meta.ai)" : "Manus (manus.im)"));
+            typeBtn.setText("Jenis: " + (type[0].equals("muse") ? "Muse.ai" : "Manus (manus.im)"));
         });
         box.addView(typeBtn);
         EditText url = field("Alamat yang dibuka (https://…)", acc.url, InputType.TYPE_TEXT_VARIATION_URI, false);
         box.addView(url);
 
-        final List<Store.Proxy> choices = new ArrayList<>();
-        final Store.Proxy none = new Store.Proxy();
-        none.id = 0; none.type = "langsung"; none.host = "Tanpa proxy (IP asli)";
+        final List<Store.Vpn> choices = new ArrayList<>();
+        final Store.Vpn none = new Store.Vpn();
+        none.id = 0; none.name = "Tanpa VPN (koneksi perangkat)";
         choices.add(none);
-        choices.addAll(proxies);
+        choices.addAll(vpns);
         int sel = 0;
-        for (int i = 0; i < choices.size(); i++) if (choices.get(i).id == acc.proxyId) sel = i;
-        TextView proxyBtn = pill("");
+        for (int i = 0; i < choices.size(); i++) if (choices.get(i).id == acc.vpnId) sel = i;
+        TextView vpnBtn = pill("");
         final int[] selIdx = {sel};
-        Runnable upd = () -> {
-            Store.Proxy p = choices.get(selIdx[0]);
-            proxyBtn.setText("Proxy: " + (p.id == 0 ? p.host : p.type.toUpperCase() + " " + p.label()));
-        };
+        Runnable upd = () -> vpnBtn.setText("VPN: " + choices.get(selIdx[0]).name);
         upd.run();
-        proxyBtn.setTextSize(13);
-        proxyBtn.setPadding(dp(14), dp(8), dp(14), dp(8));
-        proxyBtn.setOnClickListener(v -> new AlertDialog.Builder(this)
-                .setTitle("Pilih proxy")
-                .setItems(choices.stream().map(p -> p.id == 0 ? p.host : p.type.toUpperCase() + " " + p.label() + (p.user.isEmpty() ? "" : " (" + p.user + ")")).toArray(String[]::new), (d, w) -> { selIdx[0] = w; upd.run(); })
+        vpnBtn.setTextSize(13);
+        vpnBtn.setPadding(dp(14), dp(8), dp(14), dp(8));
+        vpnBtn.setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setTitle("Pilih VPN untuk akun ini")
+                .setItems(choices.stream().map(x -> x.name).toArray(String[]::new), (d, w) -> { selIdx[0] = w; upd.run(); })
                 .show());
-        box.addView(proxyBtn);
+        box.addView(vpnBtn);
 
         AlertDialog.Builder db = new AlertDialog.Builder(this).setTitle(isNew ? "Akun baru" : "Edit akun").setView(box)
                 .setPositiveButton("Simpan", (d, w) -> {
@@ -403,8 +402,8 @@ public class MainActivity extends AppCompatActivity {
                     acc.name = nm;
                     acc.type = type[0];
                     String u = url.getText().toString().trim();
-                    acc.url = u.startsWith("http") ? u : (type[0].equals("muse") ? "https://www.meta.ai" : "https://manus.im");
-                    acc.proxyId = choices.get(selIdx[0]).id;
+                    acc.url = u.startsWith("http") ? u : (type[0].equals("muse") ? "https://muse.ai" : "https://manus.im");
+                    acc.vpnId = choices.get(selIdx[0]).id;
                     if (isNew) { acc.id = store.nextId(accounts); accounts.add(acc); }
                     store.saveAccounts(accounts);
                     render();
@@ -539,16 +538,58 @@ public class MainActivity extends AppCompatActivity {
             try { WebViewCompat.setProfile(w, profileName(a)); } catch (Exception ignored) { }
         }
         w.setWebChromeClient(new WebChromeClient());
-        w.setWebViewClient(new WebViewClient());
+        w.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                detectLogin(a, view, url);
+            }
+        });
         w.setDownloadListener((url, ua, cd, mt, cl) -> download(url, ua, cd, mt));
         webViews.put(a.id, w);
         w.loadUrl(a.url);
         return w;
     }
 
+    private void detectLogin(final Store.Account a, WebView view, String url) {
+        String u = url == null ? "" : url.toLowerCase();
+        boolean loginPage = u.contains("/login") || u.contains("/signin") || u.contains("/sign-in") || u.contains("/auth");
+        if (loginPage) {
+            if (a.loggedIn) { a.loggedIn = false; store.saveAccounts(accounts); render(); }
+            if (currentAccount == a.id) statusBar.setText("Silakan login ke " + (a.type.equals("muse") ? "Muse.ai" : "Manus"));
+            return;
+        }
+        if (!u.contains("muse.ai") && !u.contains("manus.im")) return;
+        view.evaluateJavascript("(document.body && document.body.innerText || '').toLowerCase()", value -> {
+            boolean hasLoginPrompt = value != null && (value.contains("log in") || value.contains("sign in") || value.contains("masuk"));
+            if (!hasLoginPrompt && !a.loggedIn) {
+                a.loggedIn = true;
+                store.saveAccounts(accounts);
+                render();
+                if (currentAccount == a.id) {
+                    statusBar.setText("Masuk berhasil · sesi tersimpan di perangkat");
+                    statusBar.setTextColor(getColor(R.color.accent));
+                }
+            }
+        });
+    }
+
+    private void startVpnAndOpen(Store.Vpn vpn, Store.Account account) {
+        pending = vpn;
+        pendingOpenAccount = account;
+        Intent prep = android.net.VpnService.prepare(this);
+        if (prep != null) { try { startActivityForResult(prep, REQ_VPN); } catch (Exception e) { toast("VPN tidak didukung"); } return; }
+        launchVpn(vpn);
+    }
+
     private void openAccount(Store.Account a) {
-        applyProxy(a);
         currentAccount = a.id;
+        Store.Vpn selected = null;
+        for (Store.Vpn v : vpns) if (v.id == a.vpnId) selected = v;
+        if (selected != null && (!Vpn.isUp() || !selected.name.equals(Vpn.currentName))) {
+            startVpnAndOpen(selected, a);
+            return;
+        }
+        applyProxy(a);
         WebView w = webFor(a);
         webTitle.setText(a.name);
         if (w.getParent() instanceof ViewGroup) ((ViewGroup) w.getParent()).removeView(w);
@@ -626,13 +667,13 @@ public class MainActivity extends AppCompatActivity {
 
     private void tutorial() {
         new AlertDialog.Builder(this).setTitle("Tutorial singkat")
-                .setMessage("1. Tab Akun → \"+ Tambah\": isi nama, pilih Muse atau Manus, simpan.\n\n2. Tab Proxy → \"+ Tambah\" (host, port, user, pass) atau menu ⋮ → \"Impor proxy (TXT)\". Proxy masuk ke katalog; kamu memilih mana untuk akun mana.\n\n3. Akun → Edit → pilih proxy (atau \"Tanpa proxy\").\n\n4. Tekan \"Buka\" → login seperti biasa di web Muse/Manus.\n\n5. Pindah akun: tekan ‹ lalu pilih akun lain. Sesi tetap hidup (HP dengan WebView terpisah).\n\n6. Bar di atas menampilkan IP keluar. Kalau proxy gagal, halaman dibiarkan gagal supaya IP asli tidak bocor. Ganti proxy lewat Edit.\n\n7. Unduhan video/gambar masuk ke folder Download/bdstudios.")
+                .setMessage("1. Tab Akun → \"+ Tambah\": isi nama akun Muse.ai, lalu simpan.\n\n2. Menu VPN di bagian atas → impor file .conf WireGuard atau tempel konfigurasi VPN.\n\n3. Akun → Edit → pilih VPN yang sudah diinput (atau \"Tanpa VPN\").\n\n4. Tekan \"Buka\" → login seperti biasa di web Muse.ai. Jika berhasil, kartu akun menampilkan \"Masuk berhasil\".\n\n5. Pindah akun: tekan ‹ lalu pilih akun lain. Sesi WebView tiap akun tetap tersimpan, jadi tidak perlu login ulang.\n\n6. Ganti VPN akun kapan saja lewat Edit akun.\n\n7. Unduhan video/gambar masuk ke folder Download/bdstudios.")
                 .setPositiveButton("Mengerti", null).show();
     }
 
     private void about() {
         new AlertDialog.Builder(this).setTitle("BD Studios Virtual v1.2")
-                .setMessage("Pengelola multi-akun Muse AI & Manus.\n\nFitur: VPN bawaan (WireGuard), menu download video, sesi tiap akun terpisah, proxy per akun (HTTP/SOCKS5, dengan atau tanpa auth), bar IP keluar, impor proxy TXT.\n\nKredit:\n• Dibuat oleh BD Studios\n• Platform: Android (Java, AndroidX WebKit)\n• Server AI: Meta Muse, Manus\n• WA admin: 089607895115\n\nAplikasi ini tidak mengumpulkan data dan tidak memakai iklan/tracker. Data akun & proxy hanya tersimpan lokal di HP. Gunakan sesuai Ketentuan Layanan masing-masing layanan.")
+                .setMessage("Pengelola multi-akun Muse.ai & Manus.\n\nFitur: VPN bawaan (WireGuard), menu download video, sesi tiap akun terpisah, VPN per akun, proxy manual opsional, bar IP keluar, impor proxy TXT.\n\nKredit:\n• Dibuat oleh BD Studios\n• Platform: Android (Java, AndroidX WebKit)\n• Server AI: Muse.ai, Manus\n• WA admin: 089607895115\n\nAplikasi ini tidak mengumpulkan data dan tidak memakai iklan/tracker. Data akun & proxy hanya tersimpan lokal di HP. Gunakan sesuai Ketentuan Layanan masing-masing layanan.")
                 .setPositiveButton("Tutup", null).show();
     }
 
@@ -702,6 +743,7 @@ public class MainActivity extends AppCompatActivity {
 
     private static final int REQ_VPN = 1001;
     private Store.Vpn pending;
+    private Store.Account pendingOpenAccount;
 
     private void startVpn(Store.Vpn v) {
         Intent prep = android.net.VpnService.prepare(this);
@@ -719,6 +761,11 @@ public class MainActivity extends AppCompatActivity {
             runOnUiThread(() -> {
                 if (fe != null) toast("Gagal menyambung VPN: " + fe);
                 refreshVpn();
+                if (fe == null && pendingOpenAccount != null) {
+                    Store.Account next = pendingOpenAccount;
+                    pendingOpenAccount = null;
+                    openAccount(next);
+                }
                 h.removeCallbacksAndMessages(null);
                 h.postDelayed(tick, 2000);
             });
@@ -748,7 +795,10 @@ public class MainActivity extends AppCompatActivity {
         }
         if (req == REQ_VPN) {
             if (res == RESULT_OK && pending != null) launchVpn(pending);
-            else toast("Izin VPN ditolak");
+            else {
+                pendingOpenAccount = null;
+                toast("Izin VPN ditolak");
+            }
             pending = null;
         }
     }

@@ -1,10 +1,11 @@
 # BD Studios Virtual (v1.2) — Android
 
-Aplikasi pengelola multi-akun Muse AI & Manus, mirip fungsi Muse Manager Multi Account, dengan tampilan berbeda (tema hijau/gelap JOGLO dan logo BD).
+Aplikasi pengelola multi-akun Muse.ai & Manus, mirip fungsi Muse Manager Multi Account, dengan tampilan berbeda (tema hijau/gelap JOGLO dan logo BD).
 
 ## Fitur
 - Banyak akun Muse / Manus, masing-masing dengan sesi WebView terpisah (cookie, localStorage, IndexedDB tidak bocor antar akun, memakai AndroidX WebKit `ProfileStore`).
-- Proxy per akun: HTTP/HTTPS/SOCKS5, dengan atau tanpa username/password. WebView diarahkan ke proxy lokal (`Net.LocalProxy`) yang menyisipkan `Proxy-Authorization` / handshake SOCKS5.
+- Proxy manual opsional: HTTP/HTTPS/SOCKS5, dengan atau tanpa username/password.
+- Profil VPN WireGuard dapat diimpor dari menu atas dan dipilih khusus untuk setiap akun.
 - Impor katalog proxy dari teks TXT: `host:port`, `host:port:user:pass`, `user:pass@host:port`, `socks5://...`.
 - Bar status IP keluar (api.ipify.org). Jika proxy gagal, tidak jatuh ke IP asli.
 - VPN bawaan: WireGuard (impor file `.conf` dari WireGuard/proxy provider, atau tempel teks). Semua trafik HP lewat VPN.
@@ -23,4 +24,4 @@ Aplikasi pengelola multi-akun Muse AI & Manus, mirip fungsi Muse Manager Multi A
 - Aplikasi tidak mengumpulkan data; akun/proxy hanya tersimpan lokal.
 
 ## Kredit
-BD Studios · Dibuat dengan AndroidX WebKit & WireGuard Android (GoBackend). Server AI: Meta Muse, Manus.
+BD Studios · Dibuat dengan AndroidX WebKit & WireGuard Android (GoBackend). Server AI: Muse.ai, Manus.
