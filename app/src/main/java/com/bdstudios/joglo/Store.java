@@ -53,7 +53,9 @@ public class Store {
                 if (acc) {
                     Account x = new Account();
                     x.id = o.optLong("id"); x.name = o.optString("name"); x.type = o.optString("type", "muse");
-                    x.url = o.optString("url", "https://muse.ai"); x.proxyId = o.optLong("proxyId");
+                    x.url = o.optString("url", "https://muse.ai");
+                    if (x.url.contains("meta.ai")) x.url = "https://muse.ai";
+                    x.proxyId = o.optLong("proxyId");
                     x.vpnId = o.optLong("vpnId");
                     x.loggedIn = o.optBoolean("loggedIn", false);
                     out.add(x);
